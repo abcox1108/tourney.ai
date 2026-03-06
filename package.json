@@ -1,0 +1,24 @@
+{
+  "name": "tourney-ai-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.6.5",
+  "scripts": {
+    "dev": "docker compose up -d && prisma generate && prisma migrate deploy && tsx prisma/seed.ts && turbo run dev --parallel",
+    "dev:apps": "turbo run dev --parallel",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "lint": "turbo run lint",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "devDependencies": {
+    "@prisma/client": "^6.5.0",
+    "@types/node": "^22.13.10",
+    "prisma": "^6.5.0",
+    "turbo": "^2.4.4",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

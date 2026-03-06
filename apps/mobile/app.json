@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "tourney.ai mobile",
+    "slug": "tourney-ai-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": ["**/*"]
+  }
+}

@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StaffRole {
+  ADMIN
+  PRO
+  ASSISTANT
+  STARTER
+  SCORING_ADMIN
+}
+
+enum TournamentFormat {
+  STROKE_PLAY
+  SCRAMBLE
+  BEST_BALL
+}
+
+enum ScoringEventType {
+  SCORE_ENTERED
+  SCORE_EDITED
+  ATTESTATION_SUBMITTED
+  ROUND_FINALIZED
+}
+
+model Club {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  createdAt DateTime @default(now())
+
+  users   User[]
+  courses Course[]
+  events  Event[]
+}
+
+model User {
+  id            String     @id @default(cuid())
+  clubId         String
+  email          String     @unique
+  displayName    String
+  memberNumber   String?
+  inviteCodeHash String?
+  createdAt      DateTime   @default(now())
+
+  club  Club       @relation(fields: [clubId], references: [id])
+  roles UserRole[]
+}
+
+model UserRole {
+  id       String    @id @default(cuid())
+  userId   String
+  role     StaffRole
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@unique([userId, role])
+}
+
+model Course {
+  id        String   @id @default(cuid())
+  clubId     String
+  name      String
+  createdAt DateTime @default(now())
+
+  club    Club     @relation(fields: [clubId], references: [id])
+  holes   Hole[]
+  teeSets TeeSet[]
+}
+
+model Hole {
+  id          String @id @default(cuid())
+  courseId    String
+  number      Int
+  par         Int
+  strokeIndex Int
+  yards       Int
+
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@unique([courseId, number])
+}
+
+model TeeSet {
+  id        String @id @default(cuid())
+  courseId  String
+  name      String
+  rating    Float
+  slope     Int
+
+  course Course @relation(fields: [courseId], references: [id])
+}
+
+model Event {
+  id          String           @id @default(cuid())
+  clubId       String
+  name        String
+  format      TournamentFormat
+  inviteCode  String
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime         @default(now())
+
+  club     Club                    @relation(fields: [clubId], references: [id])
+  rounds   Round[]
+  flights  Flight[]
+  players  EventPlayer[]
+  groups   Group[]
+  leaderboardProjection LeaderboardProjection[]
+}
+
+model Round {
+  id          String   @id @default(cuid())
+  eventId      String
+  roundNumber Int
+  courseId     String
+  teeSetId     String
+  startsAt    DateTime
+  finalizedAt DateTime?
+
+  event   Event  @relation(fields: [eventId], references: [id])
+  course  Course @relation(fields: [courseId], references: [id])
+  teeSet  TeeSet @relation(fields: [teeSetId], references: [id])
+  groups  Group[]
+
+  @@unique([eventId, roundNumber])
+}
+
+model Flight {
+  id       String @id @default(cuid())
+  eventId   String
+  name     String
+
+  event Event        @relation(fields: [eventId], references: [id])
+  players EventPlayer[]
+}
+
+model Group {
+  id          String @id @default(cuid())
+  eventId      String
+  roundId      String
+  groupNumber Int
+  teeTime     DateTime
+
+  event   Event         @relation(fields: [eventId], references: [id])
+  round   Round         @relation(fields: [roundId], references: [id])
+  players EventPlayer[]
+
+  @@unique([roundId, groupNumber])
+}
+
+model EventPlayer {
+  id            String @id @default(cuid())
+  eventId        String
+  userId         String
+  flightId       String?
+  groupId        String?
+  handicapIndex  Float
+  teamName       String?
+
+  event Event   @relation(fields: [eventId], references: [id])
+  user  User    @relation(fields: [userId], references: [id])
+  flight Flight? @relation(fields: [flightId], references: [id])
+  group Group?  @relation(fields: [groupId], references: [id])
+
+  @@unique([eventId, userId])
+}
+
+model ScoringEvent {
+  id            String           @id
+  eventId        String
+  roundId        String
+  groupId        String
+  playerId       String
+  holeNumber    Int?
+  eventType     ScoringEventType
+  grossStrokes  Int?
+  netStrokes    Int?
+  payload       Json
+  attestedById  String?
+  createdById   String
+  createdAt     DateTime         @default(now())
+
+  event   Event       @relation(fields: [eventId], references: [id])
+  round   Round       @relation(fields: [roundId], references: [id])
+  group   Group       @relation(fields: [groupId], references: [id])
+  player  EventPlayer @relation(fields: [playerId], references: [id])
+}
+
+model LeaderboardProjection {
+  id         String   @id @default(cuid())
+  eventId     String
+  playerId    String
+  roundId     String
+  grossTotal Int      @default(0)
+  netTotal   Int      @default(0)
+  teamTotal  Int      @default(0)
+  holesPlayed Int     @default(0)
+  updatedAt  DateTime @updatedAt
+
+  event Event       @relation(fields: [eventId], references: [id])
+
+  @@unique([eventId, playerId, roundId])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  requesterType String
+  requesterId  String
+  action       String
+  payloadHash  String
+  result       Json
+  createdAt    DateTime @default(now())
+}

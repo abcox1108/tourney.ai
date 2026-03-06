@@ -1,0 +1,9 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  background: linear-gradient(120deg, #09121a, #0f2a3a 65%, #16495f);
+  color: #f7fcff;
+  font-family: "Gill Sans", "Avenir Next", sans-serif;
+}
+
+* { box-sizing: border-box; }
